@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FileShare101</title>
+
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="icon" type="image/x-icon" href="/icon-192.png">
+  
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#4a6b57">
+  
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #1a201d, #2b3631);
+      --glass-bg: rgba(255, 255, 255, 0.04);
+      --glass-border: rgba(255, 255, 255, 0.08);
+      --text-primary: #e4ebe7;
+      --text-secondary: #9ab0a3;
+      --accent: #4a6b57;
+      --accent-hover: #5c856c;
+      --danger-bg: rgba(255, 68, 68, 0.1);
+      --danger-text: #ff7676;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      min-height: 100vh;
+      margin: 0;
+      padding: 40px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container { width: 100%; max-width: 600px; }
+
+    .card {
+      background: var(--glass-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--glass-border);
+      padding: 30px;
+      border-radius: 16px;
+      margin-bottom: 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    }
+
+    h2 { 
+      margin: 0 0 20px 0; 
+      font-size: 1.25rem; 
+      font-weight: 500; 
+      letter-spacing: 0.5px;
+      border-bottom: 1px solid var(--glass-border); 
+      padding-bottom: 15px; 
+    }
+
+    .hidden { display: none !important; }
+
+    .btn {
+      background: var(--accent);
+      color: white;
+      border: none;
+      padding: 12px 20px;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.3s;
+    }
+    .btn:hover { background: var(--accent-hover); }
+
+    .upload-group { display: flex; gap: 12px; margin-bottom: 10px; }
+
+    input[type="file"] {
+      flex: 1;
+      width: 100%;
+      padding: 10px;
+      background: rgba(0,0,0,0.2);
+      border: 1px dashed var(--glass-border);
+      border-radius: 8px;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      cursor: pointer;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: 4px;
+      margin-right: 12px;
+      cursor: pointer;
+    }
+
+    ul { list-style: none; padding: 0; margin: 0; }
+
+    li { 
+      display: flex; 
+      justify-content: space-between; 
+      align-items: center; 
+      padding: 16px 12px; 
+      border-bottom: 1px solid var(--glass-border); 
+      gap: 12px;
+    }
+    li:last-child { border-bottom: none; }
+
+    .link-container {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .link { 
+      color: var(--text-primary); 
+      text-decoration: none; 
+      font-weight: 400; 
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis; 
+    }
+    .link:hover { color: white; }
+
+    .file-icon {
+      flex-shrink: 0;
+      display: inline-block;
+      width: 16px;
+      height: 20px;
+      border: 2px solid var(--text-secondary);
+      border-radius: 3px;
+      position: relative;
+    }
+    .file-icon::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 6px;
+      height: 6px;
+      background: var(--text-secondary);
+      clip-path: polygon(100% 0, 0 0, 100% 100%);
+    }
+
+    .btn-danger { 
+      flex-shrink: 0;
+      background: var(--danger-bg); 
+      color: var(--danger-text); 
+      border: 1px solid rgba(255, 68, 68, 0.2); 
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: rgba(255, 68, 68, 0.2); }
+
+    #status { font-size: 0.85rem; color: var(--text-secondary); margin-top: 12px; min-height: 20px; }
+    .empty-state { color: var(--text-secondary); text-align: center; padding: 20px 0; font-size: 0.9rem; }
+
+    @media (max-width: 500px) {
+      body { padding: 20px 10px; }
+      .card { padding: 20px 15px; }
+      .upload-group { flex-direction: column; gap: 10px; }
+      input[type="file"]::file-selector-button { display: block; width: 100%; margin-right: 0; margin-bottom: 8px; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="card" id="auth-card">
+      <h2>FileShare101</h2>
+      <p style="color: var(--text-secondary); font-size: 0.9rem; margin-bottom: 20px;">Sign in with Google to manage your files.</p>
+      <button class="btn" id="loginBtn">Sign In with Google</button>
+    </div>
+
+    <div class="card hidden" id="app-card">
+      <h2>Upload File</h2>
+      <div class="upload-group">
+        <input type="file" id="fileInput">
+        <button class="btn" style="width: auto;" id="uploadBtn">Upload</button>
+      </div>
+      <div id="status">Ready</div>
+    </div>
+
+    <div class="card hidden" id="list-card">
+      <h2>Folder Files</h2>
+      <ul id="fileList"><div class="empty-state">Loading...</div></ul>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyBYQnnCr2trXoME6or6UbAI_Zdt4E18gUQ",
+      authDomain: "fileshare101.firebaseapp.com",
+      projectId: "fileshare101",
+      storageBucket: "fileshare101.firebasestorage.app",
+      messagingSenderId: "358218306296",
+      appId: "1:358218306296:web:cfd00cde7d0eb4e275a10d"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    provider.addScope('https://www.googleapis.com/auth/drive.file');
+
+    const TARGET_FOLDER_NAME = 'FileShare';
+    let googleAccessToken = sessionStorage.getItem('google_access_token');
+    let FOLDER_ID = sessionStorage.getItem('google_folder_id');
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user && googleAccessToken) {
+        showAppInterface();
+        if (!FOLDER_ID) {
+          FOLDER_ID = await getOrCreateFolder(TARGET_FOLDER_NAME);
+          if (FOLDER_ID) sessionStorage.setItem('google_folder_id', FOLDER_ID);
+        }
+        fetchFiles();
+      }
+    });
+
+    async function handleFirebaseLogin() {
+      sessionStorage.clear();
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const credential = GoogleAuthProvider.credentialFromResult(result);
+        
+        googleAccessToken = credential.accessToken;
+        sessionStorage.setItem('google_access_token', googleAccessToken);
+
+        document.getElementById('status').innerText = "Locating folder...";
+        FOLDER_ID = await getOrCreateFolder(TARGET_FOLDER_NAME);
+        if (FOLDER_ID) sessionStorage.setItem('google_folder_id', FOLDER_ID);
+
+        showAppInterface();
+        document.getElementById('status').innerText = "Connected";
+        fetchFiles();
+      } catch (error) {
+        console.error("Auth error:", error);
+        alert("Sign-in failed: " + error.message);
+      }
+    }
+
+    function showAppInterface() {
+      document.getElementById('auth-card').classList.add('hidden');
+      document.getElementById('app-card').classList.remove('hidden');
+      document.getElementById('list-card').classList.remove('hidden');
+    }
+
+    async function getOrCreateFolder(folderName) {
+      try {
+        const query = encodeURIComponent(`name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false`);
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q=${query}`, {
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+        const data = await res.json();
+
+        if (data.files && data.files.length > 0) {
+          return data.files[0].id;
+        } else {
+          const metadata = { name: folderName, mimeType: 'application/vnd.google-apps.folder' };
+          const createRes = await fetch('https://www.googleapis.com/drive/v3/files', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(metadata)
+          });
+          const folderData = await createRes.json();
+          return folderData.id;
+        }
+      } catch (err) {
+        console.error("Folder lookup error:", err);
+        alert("Failed to locate or create folder.");
+      }
+    }
+
+    async function fetchFiles() {
+      if (!FOLDER_ID) return;
+      try {
+        const res = await fetch(`https://www.googleapis.com/drive/v3/files?q='${FOLDER_ID}'+in+parents+and+trashed=false&fields=files(id,name,webViewLink)`, {
+          headers: { Authorization: `Bearer ${googleAccessToken}` }
+        });
+        if (!res.ok) throw new Error("Failed to fetch files");
+        const data = await res.json();
+        renderFiles(data.files || []);
+      } catch (err) {
+        console.error(err);
+        document.getElementById('status').innerText = "Session expired. Please re-login.";
+        sessionStorage.clear();
+      }
+    }
+
+    function renderFiles(files) {
+      const list = document.getElementById('fileList');
+      list.innerHTML = '';
+      if (files.length === 0) {
+        list.innerHTML = '<div class="empty-state">Folder is empty</div>';
+        return;
+      }
+      files.forEach(file => {
+        const li = document.createElement('li');
+        li.innerHTML = `
+          <div class="link-container">
+            <span class="file-icon"></span>
+            <a class="link" href="${file.webViewLink}" target="_blank">${file.name}</a>
+          </div>
+          <button class="btn-danger delete-btn" data-id="${file.id}">Delete</button>
+        `;
+        li.querySelector('.delete-btn').addEventListener('click', () => deleteFile(file.id));
+        list.appendChild(li);
+      });
+    }
+
+    async function uploadFile() {
+      const input = document.getElementById('fileInput');
+      const status = document.getElementById('status');
+      const file = input.files[0];
+      if (!file) {
+        status.innerText = "Please select a file first.";
+        return;
+      }
+
+      status.innerText = "Initializing upload...";
+
+      try {
+        // Step 1: Initiate resumable session
+        const initRes = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${googleAccessToken}`,
+            'Content-Type': 'application/json; charset=UTF-8',
+            'X-Upload-Content-Type': file.type || 'application/octet-stream',
+            'X-Upload-Content-Length': file.size
+          },
+          body: JSON.stringify({
+            name: file.name,
+            parents: [FOLDER_ID]
+          })
+        });
+
+        if (!initRes.ok) {
+          const errorText = await initRes.text();
+          console.error("Init error response:", errorText);
+          throw new Error(`Initialization failed (${initRes.status})`);
+        }
+
+        const sessionUri = initRes.headers.get('Location');
+        if (!sessionUri) {
+          throw new Error("Failed to acquire session URI.");
+        }
+
+        status.innerText = "Uploading file content...";
+
+        // Step 2: Upload actual binary body
+        const uploadRes = await fetch(sessionUri, {
+          method: 'PUT',
+          headers: {
+            'Content-Type': file.type || 'application/octet-stream'
+          },
+          body: file
+        });
+
+        if (uploadRes.ok) {
+          status.innerText = "Upload complete!";
+          input.value = '';
+          fetchFiles();
+        } else {
+          const errorBody = await uploadRes.text();
+          console.error("Upload body error:", errorBody);
+          status.innerText = `Upload failed (${uploadRes.status})`;
+        }
+      } catch (err) {
+        console.error("Upload exception:", err);
+        status.innerText = "Error: " + err.message;
+      }
+    }
+
+    async function deleteFile(fileId) {
+      if (!confirm("Move this file to trash?")) return;
+      document.getElementById('status').innerText = "Deleting...";
+      try {
+        await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+          method: 'PATCH',
+          headers: { Authorization: `Bearer ${googleAccessToken}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ trashed: true })
+        });
+        document.getElementById('status').innerText = "File removed.";
+        fetchFiles();
+      } catch (err) {
+        document.getElementById('status').innerText = "Delete failed.";
+      }
+    }
+
+    document.getElementById('loginBtn').addEventListener('click', handleFirebaseLogin);
+    document.getElementById('uploadBtn').addEventListener('click', uploadFile);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js');
+    }
+  </script>
+</body>
+</html>
